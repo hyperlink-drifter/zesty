@@ -1,16 +1,98 @@
 ---
-
+import './styles/global.css';
 ---
 
 <html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="generator" content={Astro.generator} />
+    <title>Zesty</title>
+  </head>
+  <body>
+    <main>
+      <section>
+        <div class="marker initial">
+          <div class="box"></div>
+        </div>
+      </section>
+      <section>
+        <div class="marker"></div>
+      </section>
+      <section>
+        <div class="marker"></div>
+      </section>
+      <section>
+        <div class="marker"></div>
+      </section>
+      <section>
+        <div class="marker final"></div>
+      </section>
+    </main>
+  </body>
 </html>
+
+<script>
+  import { gsap } from 'gsap';
+  import { MotionPathPlugin } from 'gsap/MotionPathPlugin';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  // ScrollSmoother requires ScrollTrigger
+  import { ScrollSmoother } from 'gsap/ScrollSmoother';
+
+  gsap.registerPlugin(MotionPathPlugin, ScrollTrigger, ScrollSmoother);
+
+  ScrollSmoother.create({
+    smooth: 2,
+    effects: true,
+    normalizeScroll: true,
+  });
+
+  let ctx: gsap.Context | null = null;
+
+  function createTimeline() {
+    ctx && ctx.revert();
+
+    ctx = gsap.context(() => {
+      const box = document.querySelector('.box');
+      const boxStartRect = box?.getBoundingClientRect();
+
+      if (!boxStartRect) return;
+
+      // All containers except the first
+      const markers = gsap.utils.toArray<Element>('.marker:not(.initial)');
+
+      const points = markers.map((marker: Element) => {
+        const r = marker.getBoundingClientRect();
+        return {
+          x:
+            r.left + r.width / 2 - (boxStartRect.left + boxStartRect.width / 2),
+          y:
+            r.top + r.height / 2 - (boxStartRect.top + boxStartRect.height / 2),
+        };
+      });
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: '.marker.initial',
+          start: 'clamp(top center)',
+          endTrigger: '.marker.final',
+          end: 'clamp(top center)',
+          scrub: 0.5,
+        },
+      });
+
+      tl.to('.box', {
+        duration: 1,
+        ease: 'none',
+        motionPath: {
+          path: points,
+          curviness: 1.5,
+        },
+      });
+    });
+  }
+
+  createTimeline();
+  window.addEventListener('resize', createTimeline);
+</script>
